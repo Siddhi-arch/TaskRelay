@@ -45,6 +45,14 @@ The additional test starts API processes on 3418 and 3419. It alternates 12 simu
 
 Run `npm run test:compose` with a working Linux Docker engine. It validates configurations, uses a randomly named project, generates temporary credentials and checks Redis PING, API health, login counter expiry metadata, two online workers, a submitted CSV job and its downloaded two-record analysis. Cleanup targets the temporary project and its volumes. The normal TaskRelay data volume is separate.
 
+## GitHub Actions and the free hosting layout
+
+The [first hosted verification job](https://github.com/Siddhi-arch/TaskRelay/actions/runs/52290279084/job/161711909368) reported 9 tests passed, zero failed, in 21.84 seconds of Node test time. Chromium, standard Compose and the hosted layout passed. The subsequent release step was denied by the registry.
+
+After the workflow change, [run 52290954387](https://github.com/Siddhi-arch/TaskRelay/actions/runs/52290954387) completed verification in 2m11s and release in 41s. The release job inspected the image after publishing. This confirms access by the CI identity. Anonymous package downloads were not tested.
+
+The new `npm run test:hosted` command also passed locally. It ran the API and two workers inside the same 512 MB container, checked the Secure cookie flag, observed a Redis counter with an expiry and downloaded the expected CSV result. The disposable project was removed afterward. The Blueprint passed [Render's JSON schema](https://render.com/schema/render.yaml.json). This local test does not exercise the provider's TLS, free-plan limits or sleep behavior.
+
 ## Known gaps
 
 The container smoke test exercised one job and two worker heartbeats. It did not measure container throughput or test multi-host failover. Sustained load, external email integration, public TLS and accessibility remain unverified. See [benchmarks](BENCHMARKS.md) and [development log](DEVELOPMENT_LOG.md).

@@ -15,4 +15,10 @@ Created an isolated Git repository in the empty TaskRelay directory. Node 24 is 
 - Docker Desktop 4.103.0, CLI 29.10.2 and Compose v5.8.1 were already installed per user. Base, cloud and test configurations passed Compose validation.
 - After Windows restarted, Docker Engine 29.10.2 ran on WSL 2. The isolated Compose test passed with Redis 7.4.12, PostgreSQL 18.7, Node 24.24.0 and two workers. It verified the login counter, expiry and downloaded CSV analysis. Cleanup removed the test containers, network and volume.
 - This PC has 4 GB of RAM, below Docker Desktop's published 8 GB requirement. The verification run used COMPOSE_PARALLEL_LIMIT=1.
-- Public cloud TLS and hosted Actions remain unverified. Follow DEPLOYMENT.md before publishing.
+
+## GitHub and cloud deployment
+
+- Published [Siddhi-arch/TaskRelay](https://github.com/Siddhi-arch/TaskRelay) with its reviewed history. Local secrets and test databases remain ignored.
+- [GitHub Actions run 52290954387](https://github.com/Siddhi-arch/TaskRelay/actions/runs/52290954387) passed both verification and image publication. The workflow inspected the published Linux image in GitHub Container Registry.
+- The Render Blueprint passed Render's JSON schema. The 512 MB hosted application layout passed on Windows Docker Desktop and GitHub's Linux runner with two live workers and a downloaded CSV analysis.
+- A live Render workspace connection is required to provision the free services and verify public HTTPS. See [deployment steps](DEPLOYMENT.md#free-render-demo).

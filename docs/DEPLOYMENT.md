@@ -1,5 +1,19 @@
 # Deployment runbook
 
+## Free Render demo
+
+The [Render Blueprint](../render.yaml) requests three free resources in Singapore. One web container runs two independent workers and the API. PostgreSQL and Redis-compatible Key Value accept private connections only. The public dashboard requires sign-in.
+
+1. Open [Deploy TaskRelay on Render](https://render.com/deploy?repo=https://github.com/Siddhi-arch/TaskRelay). Select a free workspace without a payment method or existing free Postgres or Key Value instances. Stop if any resource shows a charge or requires a payment method. Never replace an existing database.
+2. Confirm the web service, Postgres and Key Value all say **Free**. Approve the Blueprint. Wait for **Live**, then open the assigned HTTPS URL and visit `/health`. Expect `{"ok":true}`.
+3. In the web service's Environment settings, reveal the generated ADMIN_PASSWORD privately. Sign in as **admin@taskrelay.local**. For read-only access use **viewer@taskrelay.local** and VIEWER_PASSWORD. Keep both values private. These passwords are separate from local credentials. Initialization creates accounts once and does not rotate existing passwords on redeploy.
+4. Check **Live** and two worker heartbeats. Submit a CSV job, wait for success and download the result. Confirm the record count matches the input. Keep the assigned hostname as the origin. A custom hostname requires setting ORIGIN to its exact HTTPS origin.
+5. Automatic deployment is disabled. For updates, confirm GitHub Actions passed on the chosen commit and deploy it manually from Render.
+
+Render's [free service limits](https://render.com/docs/free) include sleep after 15 minutes without inbound traffic and database expiry after 30 days. Scheduled jobs wait during sleep and can resume while PostgreSQL remains available. Key Value counters can reset on restart. Export any data you need before database expiry. Free quotas are shared across a workspace. Do not add billing details or enable paid upgrades for this demo.
+
+Run `npm run test:hosted` to check the layout locally. This uses a 512 MB application container, production cookies and a simulated external HTTPS origin over loopback HTTP. It verifies job completion and both worker heartbeats. Public DNS and provider-issued certificates require a live deployment.
+
 ## Local containers
 
 On this Windows PC, Docker Desktop 4.103.0 is installed for the current user. The CLI directory is `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`. The restart after enabling Virtual Machine Platform is complete. Docker Engine 29.10.2 started on WSL 2 and passed the isolated test. To repeat it, start Docker Desktop in Linux container mode and run the following from TaskRelay in PowerShell.
@@ -28,16 +42,9 @@ docker compose up -d --scale worker=4
 
 The initializer exits after applying schema and seeding accounts. It never overwrites an existing password. Sign in with ADMIN_EMAIL and ADMIN_PASSWORD from .env. The database uses a persistent volume and the API publishes only on loopback. Use docker compose down to stop while retaining data. Keep .env outside version control. Its generator refuses to overwrite existing files. Use URL-safe database passwords.
 
-## Publish the repository
+## GitHub publication and CI
 
-With permission, create an empty GitHub repository called TaskRelay. Replace OWNER with its account. From TaskRelay run the following once using a configured GitHub SSH key.
-
-```sh
-git remote add origin git@github.com:OWNER/TaskRelay.git
-git push -u origin main
-```
-
-GitHub Actions runs build, tests with Redis, Chromium and Compose verification. On a verified main push the release job publishes ghcr.io/owner/taskrelay tagged with the full commit SHA using GITHUB_TOKEN. Enable Actions and allow package writes. The host deployment below builds the chosen revision from source. Publishing the image alone does not update a server.
+[Siddhi-arch/TaskRelay](https://github.com/Siddhi-arch/TaskRelay) is public. [GitHub Actions](https://github.com/Siddhi-arch/TaskRelay/actions/workflows/ci.yml) runs the build, tests with Redis, Chromium, standard Compose and the single-container hosted layout. The release job targets ghcr.io/siddhi-arch/taskrelay tagged with the full commit SHA. Render builds directly from source and needs no registry credentials.
 
 ## Public HTTPS on a cloud VM
 
@@ -63,4 +70,4 @@ curl --retry 10 --retry-all-errors --retry-delay 5 --fail https://relay.example.
 
 This is a single-host deployment. It has no automatic PostgreSQL failover, managed backups or outbound email. Separate schema and runtime SQL privileges, resource quotas, secret rotation, audit retention and database failover are recommended before storing customer data. Deploy workers on additional machines only with private authenticated database access. Point DATABASE_URL at the same PostgreSQL service. Each worker runs `node --import tsx src/worker.ts` using the built image. Use verified TLS for remote connections.
 
-The local container test passed. The cloud overlay passed configuration validation only. Public HTTPS deployment and hosted GitHub Actions remain unverified.
+The local container test passed. The VM overlay passed configuration validation. The optional VM procedure is separate from the free Render demo.

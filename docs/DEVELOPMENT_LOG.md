@@ -78,6 +78,20 @@ The script authenticated through the API and read the resulting Redis counter di
 
 The restart resolved the original engine failure. No runtime code change was required after reboot. The test used a temporary loopback port and fresh credentials. The public cloud overlay was validated without deploying a public service.
 
+## 12. Publish and test the hosted layout (16f922c)
+
+I reviewed tracked paths and historical secret-pattern matches before publishing. The PostgreSQL URL matches in early launcher revisions were expressions that use random credentials at runtime. The actual secrets and temporary test databases stayed outside Git. After explicit approval for public history, I created [Siddhi-arch/TaskRelay](https://github.com/Siddhi-arch/TaskRelay) and pushed main.
+
+The free web plan has no separate free worker service. In src/hosted.mjs, the launcher takes the provider's HTTPS URL as the allowed origin, waits for database initialization, removes bootstrap account passwords from the child environment and starts the API and two separate workers. A child failure terminates the group so the hosting platform can restart it. This preserves the database claim algorithm but ties worker availability to the web service's lifecycle. Scheduled work pauses during sleep.
+
+render.yaml specifies free plans for the web service, Postgres and Key Value. The two data services use private connections. I checked the manifest against Render's published schema. test/hosted.yaml and scripts/compose-check.mjs replicate this process layout locally with a 512 MB application memory limit. Both local Docker and GitHub Actions passed the hosted test.
+
+## 13. Diagnose and verify the image release (1c53414)
+
+[Run 52290279084](https://github.com/Siddhi-arch/TaskRelay/actions/runs/52290279084) passed the verification job but the registry denied final publication after uploading layers. I changed .github/workflows/ci.yml to publish via Buildx with repository and revision labels and inspect the resulting registry manifest. [Run 52290954387](https://github.com/Siddhi-arch/TaskRelay/actions/runs/52290954387) passed both jobs. Its published image digest was `sha256:9d5e667e9d8ecc8433f2e0e864b378d82d8f21e6472031fc55cb849cfa92bf2b`. The registry did not identify which change resolved the denial.
+
+The Render deployment uses source from GitHub. Provisioning still requires workspace authorization and a free-plan review. No public application endpoint was available for testing at this checkpoint.
+
 ## Follow one request through the code
 
 ```mermaid

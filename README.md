@@ -8,6 +8,12 @@ Submit a background job over HTTP, follow it live in React and download the resu
 
 [Mobile screenshot](docs/mobile.png)
 
+## Deploy a public demo
+
+[Review the free Render deployment](https://render.com/deploy?repo=https://github.com/Siddhi-arch/TaskRelay) · [Deployment guide](docs/DEPLOYMENT.md#free-render-demo)
+
+The demo runs the API and two workers in one web service with separate PostgreSQL and Key Value services. Use a free workspace without a payment method and confirm all three plans are free. Workers pause when the service sleeps. The free database expires after 30 days. Use sample data only.
+
 ## Run locally
 
 Use Node 24 as a regular user. On Windows, run these commands in PowerShell from the cloned repository. On Linux or macOS use npm in place of npm.cmd.
