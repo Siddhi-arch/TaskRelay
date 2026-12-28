@@ -1,0 +1,38 @@
+# TaskRelay
+
+Submit a background job over HTTP, follow it live in React and download the result. PostgreSQL holds jobs, leases, events and results. Independent Node processes claim work. Redis enforces shared API limits in Compose.
+
+![Dashboard after a real PDF job](docs/desktop.png)
+
+[Mobile screenshot](docs/mobile.png)
+
+## Run on this Windows workspace
+
+Use PowerShell with Node 24 as a regular user. Dependencies are installed here. On a fresh clone run `npm.cmd ci` first.
+
+```powershell
+Set-Location 'D:\ChatGPT\2027 Placement Preparation\TaskRelay'
+npm.cmd run dev
+```
+
+Wait for the API and two workers. Open [localhost:3000](http://localhost:3000) using that hostname for the WebSocket origin. A first start initializes PostgreSQL 18 on loopback port 55432. In a second terminal in this folder, read the generated password with `(Get-Content .local/credentials.json -Raw | ConvertFrom-Json).admin`. Sign in as **admin@taskrelay.local**. The **viewer@taskrelay.local** password is the viewer field. Keep this file private. Local jobs persist in .local/pg. Stop with Ctrl+C. Restart after source edits.
+
+Select **New job**, leave PDF report selected, submit and download the finished PDF. For a retry demo, select CSV analysis, submit `{"csv":"a,b\n1"}` and watch the inconsistent row fail. Inspect Dead letters after the final attempt. Manual retry keeps the same input. Submit a corrected job to fix the data.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| npm run build | Type-check frontend, server, tooling and tests, then bundle with Vite |
+| npm test | Start disposable PostgreSQL and run queue, process and API checks |
+| npm run bench | Process 500 CSV jobs using four workers |
+| npm run browser | Test built UI with Edge on Windows or Playwright Chromium elsewhere |
+| node scripts/env.mjs | Generate private Compose settings once |
+| docker compose up --build -d | Run with Redis and PostgreSQL in containers |
+| docker compose up -d --scale worker=4 | Set worker count to four |
+
+The local launcher enables per-process throttling. Production requires Redis and HTTPS. The demo is one shared workspace. Viewers can inspect all payloads, logs and outputs. Use sample data.
+
+## Project guide
+
+Start with the [development log](docs/DEVELOPMENT_LOG.md), [architecture](docs/ARCHITECTURE.md), [queue guarantees](docs/QUEUE_DESIGN.md) and [schema](docs/DATABASE_SCHEMA.md). See the [API](docs/API_DOCUMENTATION.md), [tests](docs/TESTING.md), [measurements](docs/BENCHMARKS.md), [deployment runbook](docs/DEPLOYMENT.md), [status](docs/PROGRESS.md) and [interview notes](docs/INTERVIEW_QA.md).

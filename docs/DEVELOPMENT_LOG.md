@@ -1,0 +1,87 @@
+# Building TaskRelay from an empty folder
+
+This is the implementation order, reconstructed from the work session and Git history. The first commits group related files. Read the files alongside this log. Use `git show --stat 4a6776e` to see a checkpoint or `git show 90f74ff:src/queue.ts` to read an earlier version of one file.
+
+## 1. Set up an isolated project
+
+I created TaskRelay in the placement workspace, initialized Git on main and created package.json with npm. Node 24 and Git were available. Docker, PostgreSQL command line tools and Redis were missing from PATH. I chose embedded PostgreSQL for local runs so competing sessions would exercise genuine database locks. The production stack uses separate containers.
+
+I added .gitignore before generating secrets, AGENTS.md to preserve the queue rules, tsconfig.json for strict type checking and docs/PROGRESS.md. npm first failed to resolve its registry from the sandbox. An approved installation succeeded. The initial npm default for the PostgreSQL wrapper pointed at version 19. I inspected published tags and pinned embedded-postgres 18.7.0-beta.19, a prerelease wrapper shipping PostgreSQL 18.7. The lockfile records the resolved dependency graph.
+
+## 2. Define data and allowed work (4a6776e)
+
+I started with src/schema.sql because the API and workers need to agree on what a job means. A job row represents a logical request across attempts. Events record transitions. Artifacts hold final bytes. Sessions and accounts are separate from job ownership. The notification trigger supplies a refresh signal after changes.
+
+In src/db.ts, db is the connection pool. tx checks out one connection for BEGIN, operations and COMMIT, rolls back on errors and releases in finally. A transaction must stay on one connection. migrate applies the schema under an advisory lock. HttpError carries expected HTTP failures.
+
+In src/handlers.ts, submission validates the outer fields and selects a strict payload validator by kind. handle dispatches a fixed switch. PDFKit builds reports and invoices in memory. csv-parse reads CSV and the handler counts records and non-empty cells. Sharp checks input dimensions and resizes PNG or JPEG. Email waits briefly and returns a JSON receipt. The worker never interprets input as a shell command or executable. Handlers return bytes to the queue so publishing them can share a transaction with the successful state.
+
+## 3. Build the queue before the HTTP interface (90f74ff)
+
+In src/queue.ts, submit stores the job and its first event. An optional per-account key lets a client repeat a request after losing the response. PostgreSQL serializes competing inserts. A fingerprint detects conflicting reuse.
+
+claim selects a due row in priority order with FOR UPDATE SKIP LOCKED. The same SQL statement writes a fresh owner, random lease token, expiry and incremented attempt. The transaction also schedules the next recurring occurrence when applicable. Only a successfully committed claim reaches handle. Keeping expensive computation outside this transaction frees the connection and allows cancellation.
+
+heartbeat refreshes worker visibility and a live lease. finish checks the lease again under lock. On success it inserts a single artifact, records completion and clears ownership. On handler error failed computes the delay with backoff and either makes the job retryable or records a dead letter. recover runs the same logic for expired claims. control handles cancellation and manual retry with a conditional update to prevent invalid transitions.
+
+In src/worker.ts the loop checks recovery, claims one job, calls handle and passes its result to finish. An independent interval renews the lease. A second process runs exactly the same program against the same tables. No JavaScript variable is shared across workers. PostgreSQL coordinates them.
+
+## 4. Expose the system (90f74ff)
+
+src/auth.ts provisions accounts and implements login and session lookup. The database stores a salted password hash and a digest of each random session token. src/init.ts runs migrate and provisions configured accounts without changing existing users. src/metrics.ts queries states, percentiles, hourly outcomes and worker health.
+
+src/server.ts wires Express to a Node HTTP server and attaches Socket.IO. Request order is origin and content-type checks, rate limits, JSON parsing, session and role checks, route-specific validation and database work. Login runs before the session requirement. Unexpected server errors return a generic message. Shared Redis counters use one atomic Lua operation. Local mode has a memory fallback when Redis is unconfigured.
+
+I selected PostgreSQL notifications because a job transaction can announce its own committed state change. The API broadcasts a small change event. The browser requests fresh authorized data. This avoids maintaining a second queue in Redis. See ARCHITECTURE.md for the comparison with BullMQ. Vite and Tailwind configuration and index.html prepared the browser entry point.
+
+## 5. Get real processes running (90f74ff and ae17d39)
+
+scripts/local.ts initializes a development cluster or creates a disposable test cluster. It starts src/init.ts as a separate process before starting the application. The first Windows probes exposed a shutdown issue with the wrapper's taskkill command. An abandoned probe occupied the benchmark port. I stopped the verified probe processes, added a Windows pg_ctl shutdown path and changed test database ports to randomly chosen high ports. The Windows adapter depends on the pinned wrapper's internal process handle. Recheck it during upgrades. The two commits share a subject because an earlier command completed late. ae17d39 is the small port adjustment.
+
+## 6. Prove failure behavior before polishing the UI (eb11b10)
+
+test/bench.ts starts four actual workers, waits for registration, submits 500 small CSV jobs and computes timings. test/test.ts uses Node's test runner and strict assertions. The tests race duplicate submissions and claims, manipulate short leases and verify stale publication is rejected. The process test kills a real worker while a simulated email is running. It waits for the next process to recover the job and checks the attempt count, expiry event and artifact count.
+
+One run under concurrent startup load timed out waiting for the HTTP process after 20 seconds. The readiness allowance was extended to 60 seconds. A Socket.IO client has its own event interface, so the tests use an explicit timeout promise for socket events. Two full runs passed all eight tests. The later test runner reported 50.37 seconds, excluding cluster initialization. The initial complete benchmark recorded 500 successes in 3.988 seconds. See BENCHMARKS.md for scope and reruns.
+
+## 7. Connect the dashboard (eb11b10)
+
+src/ui.tsx contains App for sign-in, Dashboard for queries and navigation, Chart and Workers for monitoring, and Modal and Create for details and submission. React state tracks filters, pagination and the selected job. The create form supplies editable payload examples and generates a request key retained across retries until an input changes. src/ui.css adds the responsive layout to Tailwind. I formatted the sources with Prettier, expanded type checking to the launcher and simplified CSV counting to a single row traversal.
+
+test/browser.ts drives a built dashboard with Playwright. The sandbox prevented Edge from launching its temporary profile. An approved headless run passed sign-in, live connection, report creation, download, desktop and mobile checks and logout.
+
+## 8. Package and check deployment (0e76440)
+
+Dockerfile builds the frontend and runs Node as a non-root user. compose.yaml starts the database, Redis, one-shot schema initialization, API and two workers. compose.cloud.yaml adds a Caddy HTTPS proxy and production settings. scripts/env.mjs generates secrets without overwriting an existing file. The GitHub Actions workflow verifies changes and publishes a commit-tagged image after a passing main push. No remote repository or cloud host was connected. Container and Redis checks remain for CI.
+
+## 9. Correct the time-zone discrepancy (2c575a2)
+
+The first desktop screenshot showed a successful download and an empty chart. The server truncated hours in a half-hour-offset zone while JavaScript matched whole UTC hours. src/metrics.ts now groups by UTC hour. Chart converts each boundary to the actual local time, including minutes. test/browser.ts waits for a visible bar for one success. The rebuild and updated Edge run passed.
+
+## Follow one request through the code
+
+```mermaid
+sequenceDiagram
+ participant B as Browser
+ participant A as API
+ participant D as PostgreSQL
+ participant W as Worker
+ B->>A: POST /api/jobs with cookie and key
+ A->>D: submit and log in one transaction
+ D-->>A: Committed UUID
+ A-->>B: 202 accepted
+ W->>D: claim due row and commit token
+ W->>W: handle typed payload
+ W->>D: finish with token and result
+ D-->>A: Committed state change
+ A-->>B: Socket.IO change
+ B->>A: GET job and result
+ A->>D: Read committed output
+ A-->>B: Attachment
+```
+
+When studying the failure path, trace the same sequence until claim. Skip finish, let the lease expire, then follow recover, failed, backoff and another claim. Notice why a token belongs to one attempt and the job UUID survives all attempts. A single published artifact does not imply exactly-once computation.
+
+## Remaining boundaries
+
+Run tests sequentially because the HTTP checks share a port. Local counters reset on restart. Sessions, jobs and artifacts share one workspace. The dashboard measures current outcomes, and manual retry changes historical aggregates. Recurrence is interval-based, with a pending successor created on claim. Scheduled reports render supplied lines. No external mail is delivered. PostgreSQL and host failover, real provider deduplication, retention and large-file object storage are future work.
