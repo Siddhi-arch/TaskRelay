@@ -25,6 +25,7 @@ import {
   Clock,
 } from "lucide-react";
 import "./ui.css";
+const demo = import.meta.env.MODE === "pages";
 
 const types = {
   report: [
@@ -86,6 +87,7 @@ const nav = [
 const format = (v: unknown) => JSON.stringify(v, null, 2);
 const date = (v: string) => new Date(v).toLocaleString();
 async function api(path: string, data?: unknown, key?: string) {
+  if (demo) return (await import("./demo.ts")).demoApi(path, data, key);
   const res = await fetch(
     "/api/" + path,
     data === undefined
@@ -206,7 +208,9 @@ function Chart({ m }: { m: Metrics }) {
             >
               <div style={{ height: (b / max) * 100 + "%" }} />
               <div style={{ height: (a / max) * 100 + "%" }} />
-              {i % 6 === 0 && <small>{new Date(h).toTimeString().slice(0,5)}</small>}
+              {i % 6 === 0 && (
+                <small>{new Date(h).toTimeString().slice(0, 5)}</small>
+              )}
             </div>
           );
         })}
@@ -262,12 +266,22 @@ function Dashboard({ user, logout }: { user: User; logout: () => void }) {
     [tick, refresh] = useState(0);
   const admin = user.role === "admin";
   function navigate(i: number) {
+    if (state !== (i === 3 ? "dead" : "") || q || offset) list([]);
     go(i);
     filter(i === 3 ? "dead" : "");
     search("");
     skip(0);
   }
   useEffect(() => {
+    if (demo) {
+      const update = () => refresh((x) => x + 1);
+      window.addEventListener("demo-change", update);
+      const timer = setInterval(update, 4000);
+      return () => {
+        clearInterval(timer);
+        window.removeEventListener("demo-change", update);
+      };
+    }
     const socket = io({ transports: ["websocket"] });
     socket
       .on("connect", () => online(true))
@@ -366,16 +380,27 @@ function Dashboard({ user, logout }: { user: User; logout: () => void }) {
             <strong>{user.email}</strong>
             <small>{user.role}</small>
           </div>
-          <button
-            aria-label="Sign out"
-            onClick={() =>
-              api("logout", {})
-                .then(logout)
-                .catch((e) => err(e.message))
-            }
-          >
-            <LogOut />
-          </button>
+          {demo ? (
+            <a
+              href="https://github.com/Siddhi-arch/TaskRelay"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Source on GitHub"
+            >
+              <ArrowRight />
+            </a>
+          ) : (
+            <button
+              aria-label="Sign out"
+              onClick={() =>
+                api("logout", {})
+                  .then(logout)
+                  .catch((e) => err(e.message))
+              }
+            >
+              <LogOut />
+            </button>
+          )}
         </div>
       </aside>
       <main>
@@ -387,8 +412,10 @@ function Dashboard({ user, logout }: { user: User; logout: () => void }) {
             <h1>{page === 0 ? "Queue overview" : nav[page][0]}</h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className={"badge " + (live ? "succeeded" : "")}>
-              {live ? "Live" : "Polling"}
+            <span
+              className={"badge " + (demo ? "queued" : live ? "succeeded" : "")}
+            >
+              {demo ? "Browser demo" : live ? "Live" : "Polling"}
             </span>
             {admin && (
               <button className="primary" onClick={() => create(true)}>
@@ -397,6 +424,36 @@ function Dashboard({ user, logout }: { user: User; logout: () => void }) {
             )}
           </div>
         </header>
+        {demo && (
+          <div className="demo-note">
+            <div>
+              <strong>Interactive demo</strong>
+              <p>
+                Sample history · Two browser workers process new jobs in this
+                tab. Reload to reset.
+              </p>
+            </div>
+            <div>
+              <button
+                onClick={async () => {
+                  const { id } = await api("scenario", {});
+                  navigate(0);
+                  await inspect(id);
+                }}
+              >
+                <Activity />
+                Try auto-retry
+              </button>
+              <a
+                href="https://github.com/Siddhi-arch/TaskRelay"
+                target="_blank"
+                rel="noreferrer"
+              >
+                GitHub <ArrowRight />
+              </a>
+            </div>
+          </div>
+        )}
         {error && (
           <button role="alert" onClick={() => err("")}>
             {error} <X />
@@ -591,9 +648,25 @@ function Dashboard({ user, logout }: { user: User; logout: () => void }) {
             <pre>{format(detail.payload)}</pre>
           </details>
           {detail.state === "succeeded" ? (
-            <a className="primary" href={"/api/jobs/" + detail.id + "/result"}>
-              Download result
-            </a>
+            demo ? (
+              <button
+                className="primary"
+                onClick={() =>
+                  api("jobs/" + detail.id + "/result").catch((e) =>
+                    err(e.message),
+                  )
+                }
+              >
+                Download result
+              </button>
+            ) : (
+              <a
+                className="primary"
+                href={"/api/jobs/" + detail.id + "/result"}
+              >
+                Download result
+              </a>
+            )
           ) : (
             admin &&
             detail.state !== "cancelled" && (

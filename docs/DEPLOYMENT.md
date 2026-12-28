@@ -1,5 +1,13 @@
 # Deployment runbook
 
+## Public GitHub Pages demo
+
+[Open TaskRelay](https://siddhi-arch.github.io/TaskRelay/). No account or browser extension is required. The Pages build uses the repository path /TaskRelay/ for application and worker assets. It never requests a session, sends payloads to the server or opens a Socket.IO connection. A refresh starts a fresh sample session. Keep the tab open while testing scheduled jobs.
+
+The verify job builds and exercises the demo in Chromium. Successful main builds upload only demo-dist. The pages job deploys that artifact through GitHub Actions. A fresh fork needs Pages configured to use GitHub Actions and a matching Vite base path in package.json. Use npm run demo:build followed by npm run demo:test for local checks.
+
+The Pages site demonstrates the job lifecycle inside one browser. To exercise durable claims, crash recovery and authentication, use the Docker setup below. Render remains an optional full-stack deployment.
+
 ## Free Render demo
 
 The [Render Blueprint](../render.yaml) requests three free resources in Singapore. One web container runs two independent workers and the API. PostgreSQL and Redis-compatible Key Value accept private connections only. The public dashboard requires sign-in.

@@ -1,4 +1,43 @@
 @import "tailwindcss";
+.demo-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #eeedff;
+  border: 1px solid #dedbff;
+  color: #383387;
+  border-radius: 13px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+.demo-note p {
+  color: #524f76;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.demo-note > div:last-child,
+.demo-note a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.demo-note a {
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.demo-note button {
+  padding: 9px 12px;
+  background: white;
+  border: 1px solid #d6d2fa;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.demo-note button:hover {
+  background: #f8f8ff;
+}
 :root {
   font:
     14px Inter,

@@ -92,6 +92,12 @@ render.yaml specifies free plans for the web service, Postgres and Key Value. Th
 
 The Render deployment uses source from GitHub. Provisioning still requires workspace authorization and a free-plan review. No public application endpoint was available for testing at this checkpoint.
 
+## 14. Publish an interactive GitHub Pages demo
+
+The original deployment needed another account for a public server. The requested portfolio approach uses GitHub Pages. I moved request validation to src/input.ts and kept the existing Node handlers for the full service. A separate Vite pages mode in src/ui.tsx chooses a local adapter instead of HTTP and WebSockets. src/demo.ts seeds illustrative history, orders eligible jobs by priority and assigns them to two Web Workers. src/demo-worker.ts creates the downloadable artifacts with browser libraries. The demo makes retries visible and includes a one-click failure scenario. The database, authentication, Redis and leases remain in the server deployment.
+
+scripts/test-pages.mjs caught a timing issue when switching from the overview to dead letters. I cleared stale rows on navigation and made the test wait for a dead row. The full Edge run then passed all six downloads, the automatic retry scenario, manual retry, cancellation of a recurring successor and mobile width checks. The native suite passed 8/8 in 31.21 seconds. GitHub Actions builds the demo, runs its Chromium test and publishes only the static artifact to the github-pages environment.
+
 ## Follow one request through the code
 
 ```mermaid

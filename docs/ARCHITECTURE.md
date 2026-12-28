@@ -1,5 +1,11 @@
 # System architecture
 
+## Public demo boundary
+
+The GitHub Pages build uses the same dashboard and Zod request schema as the full application. In Pages mode src/demo.ts maintains a per-tab queue, two worker slots, retry timers and sample history. src/demo-worker.ts handles PDF generation, CSV analysis, image resizing and simulated email in Web Workers. Results become local Blob downloads. Historical examples are synthetic and their downloads are generated on demand. The chart combines samples with browser jobs, so its figures are unsuitable for benchmarking. A page reload discards the queue. Background tabs can delay timers.
+
+The diagram below describes the full server deployment. It runs separately from the static demo.
+
 ```mermaid
 flowchart LR
   U[React dashboard] -->|HTTP JSON| A[Express]

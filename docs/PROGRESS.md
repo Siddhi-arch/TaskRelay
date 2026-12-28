@@ -21,4 +21,4 @@ Created an isolated Git repository in the empty TaskRelay directory. Node 24 is 
 - Published [Siddhi-arch/TaskRelay](https://github.com/Siddhi-arch/TaskRelay) with its reviewed history. Local secrets and test databases remain ignored.
 - [GitHub Actions run 52290954387](https://github.com/Siddhi-arch/TaskRelay/actions/runs/52290954387) passed both verification and image publication. The workflow inspected the published Linux image in GitHub Container Registry.
 - The Render Blueprint passed Render's JSON schema. The 512 MB hosted application layout passed on Windows Docker Desktop and GitHub's Linux runner with two live workers and a downloaded CSV analysis.
-- A live Render workspace connection is required to provision the free services and verify public HTTPS. See [deployment steps](DEPLOYMENT.md#free-render-demo).
+- [The public demo](https://siddhi-arch.github.io/TaskRelay/) uses GitHub Pages and runs jobs in the browser. Render is optional for a separate hosted server deployment. No Render resources were provisioned.

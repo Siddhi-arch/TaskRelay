@@ -53,6 +53,10 @@ After the workflow change, [run 52290954387](https://github.com/Siddhi-arch/Task
 
 The new `npm run test:hosted` command also passed locally. It ran the API and two workers inside the same 512 MB container, checked the Secure cookie flag, observed a Redis counter with an expiry and downloaded the expected CSV result. The disposable project was removed afterward. The Blueprint passed [Render's JSON schema](https://render.com/schema/render.yaml.json). This local test does not exercise the provider's TLS, free-plan limits or sleep behavior.
 
+## GitHub Pages demo
+
+Run npm run demo:build and npm run demo:test. The Edge test passed locally. It verified an automatic retry, a manual dead-letter retry, six downloads, cancellation of a recurring successor and the 390-pixel viewport. It also checks for uncaught page errors, requests to /api and WebSocket connections. Set TASKRELAY_DEMO_URL to https://siddhi-arch.github.io/TaskRelay/ to repeat the checks on the published site. The demo operates within its test tab and cannot create jobs in the PostgreSQL queue.
+
 ## Known gaps
 
 The container smoke test exercised one job and two worker heartbeats. It did not measure container throughput or test multi-host failover. Sustained load, external email integration, public TLS and accessibility remain unverified. See [benchmarks](BENCHMARKS.md) and [development log](DEVELOPMENT_LOG.md).

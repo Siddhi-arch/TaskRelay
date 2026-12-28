@@ -1,14 +1,22 @@
 # TaskRelay
 
+**[Launch the interactive demo](https://siddhi-arch.github.io/TaskRelay/)** · [How it works](docs/QUEUE_DESIGN.md) · [Test evidence](docs/TESTING.md)
+
 [![Verify and release](https://github.com/Siddhi-arch/TaskRelay/actions/workflows/ci.yml/badge.svg)](https://github.com/Siddhi-arch/TaskRelay/actions/workflows/ci.yml)
 
 Submit a background job over HTTP, follow it live in React and download the result. PostgreSQL holds jobs, leases, events and results. Independent Node processes claim work. Redis enforces shared API limits in Compose.
 
-![Dashboard after a real PDF job](docs/desktop.png)
+[![TaskRelay interactive dashboard with sample history](docs/demo-desktop.png)](https://siddhi-arch.github.io/TaskRelay/)
 
-[Mobile screenshot](docs/mobile.png)
+### Try it without signing in
 
-## Deploy a public demo
+1. Choose **Try auto-retry** to watch a simulated delivery failure and a successful second attempt.
+2. Open **New job**, submit the default PDF report and download the result.
+3. Open **Dead letters**, select a sample job and choose **Retry job**.
+
+GitHub Pages serves the React dashboard with sample history. Two Web Workers process your new jobs locally. Reloading clears the session. The full application runs the Express API, PostgreSQL queue, Redis and independent Node workers. See [desktop](docs/desktop.png) and [mobile](docs/mobile.png) screenshots of the full stack.
+
+## Optional full-stack hosting
 
 [Review the free Render deployment](https://render.com/deploy?repo=https://github.com/Siddhi-arch/TaskRelay) · [Deployment guide](docs/DEPLOYMENT.md#free-render-demo)
 
@@ -32,6 +40,8 @@ Select **New job**, leave PDF report selected, submit and download the finished 
 | Command | Purpose |
 |---|---|
 | npm run build | Type-check frontend, server, tooling and tests, then bundle with Vite |
+| npm run demo:build | Build the separate GitHub Pages dashboard in demo-dist |
+| npm run demo:test | Run the interactive demo checks against that build |
 | npm test | Start disposable PostgreSQL and run queue, process and API checks |
 | npm run test:compose | Validate Compose files and test a disposable container stack with Redis and two workers |
 | npm run test:hosted | Exercise the single-container API and worker group against isolated PostgreSQL and Redis |

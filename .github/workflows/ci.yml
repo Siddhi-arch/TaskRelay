@@ -26,8 +26,28 @@ jobs:
           TEST_REDIS_URL: redis://127.0.0.1:6379
       - run: npx playwright install --with-deps chromium
       - run: npm run browser
+      - run: npm run demo:build
+      - run: npm run demo:test
       - run: npm run test:compose
       - run: npm run test:hosted
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: demo-dist
+  pages:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify

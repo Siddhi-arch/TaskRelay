@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "PostgreSQL background jobs and real-time monitoring",
   "scripts": {
+    "demo:build": "vite build --mode pages --base /TaskRelay/ --outDir demo-dist",
+    "demo:test": "node scripts/test-pages.mjs",
     "test:compose": "node scripts/compose-check.mjs",
     "test:hosted": "node scripts/compose-check.mjs --hosted",
     "browser": "tsx scripts/local.ts browser",
@@ -44,6 +46,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "embedded-postgres": "18.7.0-beta.19",
+    "pdf-lib": "^1.17.1",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
