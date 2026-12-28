@@ -26,7 +26,7 @@ const file=folder+'/credentials.json'
 const secret=()=>randomBytes(18).toString('hex')
 if(!existsSync(file))writeFileSync(file,JSON.stringify({db:secret(),admin:secret(),viewer:secret()}),{mode:0o600})
 const creds=JSON.parse(readFileSync(file,'utf8'))
-const port=dev?55432:mode==='test'?55433:55434
+const port=dev?55432:40000+Math.floor(Math.random()*9000)
 const databaseDir=resolve(folder,'pg')
 const pg=new LocalPostgres({databaseDir,port,user:'postgres',password:creds.db,persistent:dev,authMethod:'scram-sha-256',onLog:msg=>{if(msg.includes('FATAL'))console.error(msg)}})
 Object.assign(process.env,{DATABASE_URL:'postgres://postgres:'+creds.db+'@127.0.0.1:'+port+'/postgres',ADMIN_PASSWORD:creds.admin,VIEWER_PASSWORD:creds.viewer,ADMIN_EMAIL:'admin@taskrelay.local',VIEWER_EMAIL:'viewer@taskrelay.local',HOST:'127.0.0.1',NODE_ENV:'development',PORT:dev?'3000':'3417',ORIGIN:dev?'http://localhost:3000':'http://127.0.0.1:3417',REDIS_URL:process.env.TEST_REDIS_URL||''})
