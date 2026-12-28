@@ -25,6 +25,7 @@ Select **New job**, leave PDF report selected, submit and download the finished 
 |---|---|
 | npm run build | Type-check frontend, server, tooling and tests, then bundle with Vite |
 | npm test | Start disposable PostgreSQL and run queue, process and API checks |
+| npm run test:compose | Validate Compose files and test a disposable container stack with Redis and two workers |
 | npm run bench | Process 500 CSV jobs using four workers |
 | npm run browser | Test built UI with Edge on Windows or Playwright Chromium elsewhere |
 | node scripts/env.mjs | Generate private Compose settings once |
@@ -32,6 +33,8 @@ Select **New job**, leave PDF report selected, submit and download the finished 
 | docker compose up -d --scale worker=4 | Set worker count to four |
 
 The local launcher enables per-process throttling. Production requires Redis and HTTPS. The demo is one shared workspace. Viewers can inspect all payloads, logs and outputs. Use sample data.
+
+The Windows verification run passed 9 tests with Redis 7.4.11 and 8 with local counters. Compose configuration passed validation. The Docker Engine check is pending a Windows restart. See [verification details](docs/TESTING.md) and [startup steps](docs/DEPLOYMENT.md).
 
 ## Project guide
 

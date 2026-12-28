@@ -58,6 +58,16 @@ Dockerfile builds the frontend and runs Node as a non-root user. compose.yaml st
 
 The first desktop screenshot showed a successful download and an empty chart. The server truncated hours in a half-hour-offset zone while JavaScript matched whole UTC hours. src/metrics.ts now groups by UTC hour. Chart converts each boundary to the actual local time, including minutes. test/browser.ts waits for a visible bar for one success. The rebuild and updated Edge run passed.
 
+## 10. Verify Redis and prepare container checks (423bc5f)
+
+The original shell could not find Docker. Inspecting the user installation revealed Docker Desktop 4.103.0, CLI 29.10.2 and Compose v5.8.1. I used the existing binaries and generated the ignored .env once. Firmware virtualization was enabled, but the hypervisor was inactive. WSL reported its VM could not start. I enabled Windows Virtual Machine Platform with the no-restart option. Windows returned 3010. The computer has 4 GB physical memory, below Docker Desktop's listed 8 GB minimum.
+
+I verified a portable Redis 7.4.11 archive against the release digest and ran the server locally on a temporary loopback port. The original HTTP test could pass with in-memory throttling. To prove shared state, I added a test in test/test.ts that starts two separate servers, distributes twelve requests across them, reads the counter directly from Redis and exercises expiry. src/server.ts accepts a shared RATE_LIMIT_PREFIX. The production default remains relay. Tests use a unique prefix per scenario to avoid counters left by previous runs.
+
+The build passed. The Redis suite passed 9/9 in 32.26 seconds and the fallback suite passed 8/8 in 30.06 seconds. The portable Redis process shut down cleanly. No Windows Redis service was installed.
+
+In compose.yaml I gave the shared application image a single build definition on migrate. The API and workers reuse that image. test/compose.yaml gives verification a dynamic loopback port. scripts/compose-check.mjs validates all configurations and checks for an engine before creating an isolated project. The GitHub Actions workflow now runs this same command. All three configurations validated. The engine probe failed because the Docker named pipe was absent. The next checkpoint after a Windows restart is npm run test:compose. The native Redis result covers the application integration only.
+
 ## Follow one request through the code
 
 ```mermaid

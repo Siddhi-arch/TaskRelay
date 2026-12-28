@@ -2,7 +2,18 @@
 
 ## Local containers
 
-Install Docker Engine with Compose v2.24.4 or newer, or Docker Desktop using Linux containers. Use Node 24 for the secret generator. Stop the development launcher to free port 3000.
+On this Windows PC, Docker Desktop 4.103.0 is already installed for the current user. The CLI directory is `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`. WSL 3.0.5 is installed and firmware virtualization is enabled. Enabling Virtual Machine Platform returned 3010 and requires a restart. After saving work and restarting Windows, start Docker Desktop in Linux container mode. Complete any first-run prompts personally. In a fresh PowerShell terminal run the following from TaskRelay.
+
+```powershell
+wsl.exe --status
+docker version
+docker compose version
+npm.cmd run test:compose
+```
+
+Check for a Server section in docker version. If the engine cannot start, review Docker Desktop diagnostics. This machine has 4 GB physical RAM and the [Docker Desktop Windows requirements](https://docs.docker.com/desktop/setup/install/windows-install/) specify 8 GB. A restart alone cannot guarantee success. Local development remains available through npm run dev. The isolated Compose check is also configured for a Linux GitHub Actions runner.
+
+On another host, install Docker Engine with Compose v2.24.4 or newer, or Docker Desktop using Linux containers. Use Node 24 for the secret generator. Stop the development launcher to free port 3000. Skip the first command if .env already exists. This workspace already has one.
 
 ```sh
 node scripts/env.mjs
@@ -51,4 +62,4 @@ curl --retry 10 --retry-all-errors --retry-delay 5 --fail https://relay.example.
 
 This is a single-host deployment. It has no automatic PostgreSQL failover, managed backups or outbound email. Separate schema and runtime SQL privileges, resource quotas, secret rotation, audit retention and database failover are recommended before storing customer data. Deploy workers on additional machines only with private authenticated database access. Point DATABASE_URL at the same PostgreSQL service. Each worker runs `node --import tsx src/worker.ts` using the built image. Use verified TLS for remote connections.
 
-No public endpoint or remote repository was created. Docker and hosted Actions still need an execution environment.
+No public endpoint or remote repository was created. The Compose CLI validated all three configurations. Container execution and hosted Actions remain pending.
