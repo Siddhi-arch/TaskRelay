@@ -13,5 +13,6 @@ Created an isolated Git repository in the empty TaskRelay directory. Node 24 is 
 
 - The production build passed. With a temporary Redis 7.4.11 server, all nine tests passed, including shared throttling across two independent API processes. The separate eight-test fallback run passed too.
 - Docker Desktop 4.103.0, CLI 29.10.2 and Compose v5.8.1 were already installed per user. Base, cloud and test configurations passed Compose validation.
-- Windows enabled Virtual Machine Platform with a restart pending. The Docker Engine was unreachable, so the container build and runtime checks remain unverified. This PC has 4 GB of RAM, below Docker Desktop's published 8 GB requirement.
+- After Windows restarted, Docker Engine 29.10.2 ran on WSL 2. The isolated Compose test passed with Redis 7.4.12, PostgreSQL 18.7, Node 24.24.0 and two workers. It verified the login counter, expiry and downloaded CSV analysis. Cleanup removed the test containers, network and volume.
+- This PC has 4 GB of RAM, below Docker Desktop's published 8 GB requirement. The verification run used COMPOSE_PARALLEL_LIMIT=1.
 - Public cloud TLS and hosted Actions remain unverified. Follow DEPLOYMENT.md before publishing.

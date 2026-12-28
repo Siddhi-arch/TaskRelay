@@ -68,6 +68,16 @@ The build passed. The Redis suite passed 9/9 in 32.26 seconds and the fallback s
 
 In compose.yaml I gave the shared application image a single build definition on migrate. The API and workers reuse that image. test/compose.yaml gives verification a dynamic loopback port. scripts/compose-check.mjs validates all configurations and checks for an engine before creating an isolated project. The GitHub Actions workflow now runs this same command. All three configurations validated. The engine probe failed because the Docker named pipe was absent. The next checkpoint after a Windows restart is npm run test:compose. The native Redis result covers the application integration only.
 
+## 11. Run the container stack after restart
+
+After Windows restarted, HypervisorPresent was true and docker-desktop ran as a WSL 2 distribution. Docker Desktop spent several minutes initializing its disk before Engine 29.10.2 responded. I used COMPOSE_PARALLEL_LIMIT=1 to reduce concurrent Compose operations on the 4 GB host.
+
+I ran npm run test:compose against revision 7a242ca. Compose v5.8.1 validated the base, cloud and test configurations. The Dockerfile installed dependencies and completed npm run build, including TypeScript and the Vite bundle. The isolated project ran Node 24.24.0, PostgreSQL 18.7 and Redis 7.4.12. The migration command finished successfully, then the API and two worker processes came online.
+
+The script authenticated through the API and read the resulting Redis counter directly. It observed PONG, count 1 and a positive expiry within 60 seconds. It submitted a two-record CSV, observed two live worker heartbeats and a successful job, then downloaded the analysis and verified its record count. The command exited 0. I checked the project label after cleanup and found no remaining containers, volumes or networks. The separate native npm test run passed 8/8 in 33.93 seconds, including worker crash recovery.
+
+The restart resolved the original engine failure. No runtime code change was required after reboot. The test used a temporary loopback port and fresh credentials. The public cloud overlay was validated without deploying a public service.
+
 ## Follow one request through the code
 
 ```mermaid

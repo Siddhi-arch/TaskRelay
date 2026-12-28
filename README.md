@@ -34,7 +34,7 @@ Select **New job**, leave PDF report selected, submit and download the finished 
 
 The local launcher enables per-process throttling. Production requires Redis and HTTPS. The demo is one shared workspace. Viewers can inspect all payloads, logs and outputs. Use sample data.
 
-The Windows verification run passed 9 tests with Redis 7.4.11 and 8 with local counters. Compose configuration passed validation. The Docker Engine check is pending a Windows restart. See [verification details](docs/TESTING.md) and [startup steps](docs/DEPLOYMENT.md).
+Windows verification passed 9 tests with Redis 7.4.11 and 8 with local counters. The separate Docker Compose test built the application and verified Redis 7.4.12, PostgreSQL 18.7, two workers and a downloaded CSV result. See [verification details](docs/TESTING.md) and [startup steps](docs/DEPLOYMENT.md).
 
 ## Project guide
 

@@ -25,12 +25,14 @@ The browser script uses headless Microsoft Edge on Windows. Elsewhere install Ch
 |---|---|
 | npm run build | Passed TypeScript and Vite |
 | npm test with TEST_REDIS_URL | 9 passed, 0 failed, 32.26 seconds of reported test time |
-| npm test without Redis | 8 passed, 0 failed, 30.06 seconds of reported test time |
+| npm test without Redis | 8 passed, 0 failed in both runs. The original run took 30.06 seconds and the post-restart run took 33.93 seconds |
 | Redis 7.4.11 | PONG, shared count of 12, positive TTL at most 60 seconds, counter reset to 1 after expiry |
 | Compose v5.8.1 config | Base, cloud and isolated test files passed. Cloud publishes only ports 80 and 443. Test API binds loopback with a dynamic port |
-| npm run test:compose | Exited 1 at Docker Engine preflight. The Docker named pipe was unavailable. No container build, startup or result assertions ran |
+| npm run test:compose | Passed after the Windows restart, exit 0. Docker Engine 29.10.2 built the application and ran Node 24.24.0, PostgreSQL 18.7 and Redis 7.4.12 |
+| Container assertions | HTTP health 200, login 204, Redis PONG, login count 1 with positive TTL at most 60 seconds, job submission 202, two online workers, succeeded job and result 200 with two CSV records |
+| Cleanup | No containers, volumes or networks remained for the disposable project |
 
-The test used the [Redis 7.4.11 Windows community port](https://github.com/redis-windows/redis-windows/releases/tag/7.4.11), x64 Cygwin without a service. Its ZIP matched the published SHA-256 digest `835999942bbef27e2b01f4a36955522cf19fff6511e67bbfe3fee322f6586705`. The process bound only to loopback, used no disk persistence and shut down after testing. The Redis container image remains untested locally.
+The nine-test native run used the [Redis 7.4.11 Windows community port](https://github.com/redis-windows/redis-windows/releases/tag/7.4.11), x64 Cygwin without a service. Its ZIP matched the published SHA-256 digest `835999942bbef27e2b01f4a36955522cf19fff6511e67bbfe3fee322f6586705`. The process bound only to loopback, used no disk persistence and shut down after testing. The separate Compose run used the redis:7-alpine container image.
 
 To repeat against a dedicated disposable Redis server on port 6379, run these PowerShell commands from TaskRelay.
 
@@ -45,4 +47,4 @@ Run `npm run test:compose` with a working Linux Docker engine. It validates conf
 
 ## Known gaps
 
-No multi-host partition test, failover drill, sustained soak, external email integration, accessibility audit or Docker execution was performed locally. Report measurements separately from guarantees. See [benchmarks](BENCHMARKS.md) and [development log](DEVELOPMENT_LOG.md).
+The container smoke test exercised one job and two worker heartbeats. It did not measure container throughput or test multi-host failover. Sustained load, external email integration, public TLS and accessibility remain unverified. See [benchmarks](BENCHMARKS.md) and [development log](DEVELOPMENT_LOG.md).
