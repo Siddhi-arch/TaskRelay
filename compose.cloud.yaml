@@ -1,0 +1,21 @@
+services:
+  api:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      ORIGIN: https://${DOMAIN:?set DOMAIN}
+      TRUST_PROXY: "1"
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command: ["caddy","reverse-proxy","--from","${DOMAIN}","--to","api:3000"]
+    volumes:
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  certificates:

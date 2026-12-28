@@ -1,0 +1,71 @@
+name: taskrelay
+x-app: &app
+  build: .
+  image: taskrelay:local
+  restart: unless-stopped
+  init: true
+x-db: &database
+  DATABASE_URL: postgres://relay:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/relay
+services:
+  db:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: relay
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD","pg_isready","-U","relay","-d","relay"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      retries: 15
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["node","--import","tsx","src/init.ts"]
+    environment:
+      <<: *database
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@taskrelay.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      VIEWER_EMAIL: ${VIEWER_EMAIL:-viewer@taskrelay.local}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:?set VIEWER_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *app
+    environment:
+      <<: *database
+      HOST: 0.0.0.0
+      ORIGIN: http://localhost:3000
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      retries: 6
+  worker:
+    <<: *app
+    command: ["node","--import","tsx","src/worker.ts"]
+    environment: *database
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 2
+volumes:
+  data:
