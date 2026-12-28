@@ -26,13 +26,7 @@ jobs:
           TEST_REDIS_URL: redis://127.0.0.1:6379
       - run: npx playwright install --with-deps chromium
       - run: npm run browser
-      - run: |
-          node scripts/env.mjs
-          docker compose -f compose.yaml -f compose.cloud.yaml config --quiet
-          docker compose up -d --build --wait
-          curl --fail http://127.0.0.1:3000/health
-      - if: always()
-        run: docker compose down
+      - run: npm run test:compose
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify

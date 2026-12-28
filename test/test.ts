@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
 import { io } from "socket.io-client";
+import { createClient } from "redis";
 import { db } from "../src/db.ts";
 import { submission, handle } from "../src/handlers.ts";
 import {
@@ -20,11 +21,11 @@ import {
 const email = "admin@taskrelay.local";
 const csv = submission.parse({ kind: "csv", payload: { csv: "a,b\n1,2" } });
 const children: ReturnType<typeof spawn>[] = [];
-function start(name: string) {
+function start(name: string, env: NodeJS.ProcessEnv = process.env) {
   const c = spawn(
     process.execPath,
     ["--import", "tsx", "src/" + name + ".ts"],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    { stdio: ["ignore", "pipe", "inherit"], env },
   );
   children.push(c);
   return c;
@@ -152,7 +153,10 @@ test("dead letter inspection and manual retry", async () => {
   await finish(id, retry.token, await handle(retry));
 });
 test("HTTP sessions, viewer denial, validation, authenticated live event and throttling", async () => {
-  const server = start("server");
+  const server = start("server", {
+    ...process.env,
+    RATE_LIMIT_PREFIX: randomUUID(),
+  });
   await once(server.stdout!, "data", { signal: AbortSignal.timeout(60000) });
   const origin = process.env.ORIGIN!;
   const post = (path: string, data: unknown, cookie = "") =>
@@ -205,6 +209,55 @@ test("HTTP sessions, viewer denial, validation, authenticated live event and thr
     server.kill();
   }
 });
+if (process.env.TEST_REDIS_URL)
+  test("Redis shares the login limit across two APIs and resets it on expiry", async () => {
+    const prefix = randomUUID();
+    const key = prefix + ":127.0.0.1:true";
+    const redis = createClient({
+      url: process.env.TEST_REDIS_URL,
+      socket: { reconnectStrategy: false },
+    });
+    await redis.connect();
+    const replicas = [3418, 3419].map((PORT) =>
+      start("server", {
+        ...process.env,
+        PORT: String(PORT),
+        RATE_LIMIT_PREFIX: prefix,
+      }),
+    );
+    try {
+      await Promise.all(
+        replicas.map((c) =>
+          once(c.stdout!, "data", { signal: AbortSignal.timeout(60000) }),
+        ),
+      );
+      const request = async (port: number) =>
+        (
+          await fetch("http://127.0.0.1:" + port + "/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+            signal: AbortSignal.timeout(5000),
+          })
+        ).status;
+      assert.equal(await redis.ping(), "PONG");
+      const results = await Promise.all(
+        Array.from({ length: 12 }, (_, i) => request(3418 + (i % 2))),
+      );
+      assert.equal(results.filter((s) => s === 400).length, 10);
+      assert.equal(results.filter((s) => s === 429).length, 2);
+      assert.equal(await redis.get(key), "12");
+      const ttl = await redis.ttl(key);
+      assert(ttl > 0 && ttl <= 60);
+      await redis.pExpire(key, 100);
+      await until(async () => !(await redis.exists(key)));
+      assert.equal(await request(3419), 400);
+      assert.equal(await redis.get(key), "1");
+    } finally {
+      replicas.forEach((c) => c.kill());
+      redis.destroy();
+    }
+  });
 test("kill actual worker during email, recover on independent process", async () => {
   const id = await submit(
     { ...csv, kind: "email", payload: { to: email, subject: "Recovery" } },

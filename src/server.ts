@@ -49,7 +49,8 @@ api.use(async (req, res, next) => {
   )
     throw new HttpError(403, "Use same-origin JSON");
   const auth = req.path.toLowerCase().replaceAll("/", "") === "login";
-  const key = "relay:" + req.ip + ":" + auth;
+  const key =
+    (process.env.RATE_LIMIT_PREFIX || "relay") + ":" + req.ip + ":" + auth;
   const n = redis
     ? Number(
         await redis.eval(
@@ -165,18 +166,16 @@ app.use(express.static("dist"));
 app.use(((err, req, res, next) => {
   const status = err instanceof z.ZodError ? 400 : err.status || 500;
   if (status >= 500) console.error(err.message);
-  res
-    .status(status)
-    .json({
-      error:
-        err instanceof z.ZodError
-          ? err.issues[0].message
-          : err instanceof HttpError
-            ? err.message
-            : status < 500
-              ? "Invalid request"
-              : "Service error",
-    });
+  res.status(status).json({
+    error:
+      err instanceof z.ZodError
+        ? err.issues[0].message
+        : err instanceof HttpError
+          ? err.message
+          : status < 500
+            ? "Invalid request"
+            : "Service error",
+  });
 }) as ErrorRequestHandler);
 const io = new Server(http, {
   transports: ["websocket"],

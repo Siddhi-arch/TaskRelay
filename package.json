@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "PostgreSQL background jobs and real-time monitoring",
   "scripts": {
+    "test:compose": "node scripts/compose-check.mjs",
     "browser": "tsx scripts/local.ts browser",
     "test": "tsx scripts/local.ts test",
     "build": "tsc && vite build",

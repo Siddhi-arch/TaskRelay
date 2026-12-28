@@ -1,7 +1,7 @@
 name: taskrelay
 x-app: &app
-  build: .
-  image: taskrelay:local
+  image: ${TASKRELAY_IMAGE:-taskrelay:local}
+  pull_policy: never
   restart: unless-stopped
   init: true
 x-db: &database
@@ -29,6 +29,8 @@ services:
       retries: 15
   migrate:
     <<: *app
+    build: .
+    pull_policy: build
     restart: "no"
     command: ["node","--import","tsx","src/init.ts"]
     environment:
