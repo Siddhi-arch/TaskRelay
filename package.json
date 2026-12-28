@@ -4,6 +4,7 @@
   "description": "PostgreSQL background jobs and real-time monitoring",
   "scripts": {
     "test:compose": "node scripts/compose-check.mjs",
+    "test:hosted": "node scripts/compose-check.mjs --hosted",
     "browser": "tsx scripts/local.ts browser",
     "test": "tsx scripts/local.ts test",
     "build": "tsc && vite build",

@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const secret = () => randomBytes(18).toString("hex");
 const project = "taskrelay-check-" + secret().slice(0, 12);
+const hosted = process.argv.includes("--hosted");
 const env = {
   ...process.env,
   POSTGRES_PASSWORD: secret(),
@@ -28,10 +29,9 @@ const compose = (args, capture = false) =>
       "compose",
       "-p",
       project,
-      "-f",
-      "compose.yaml",
-      "-f",
-      "test/compose.yaml",
+      ...(hosted
+        ? ["-f", "test/hosted.yaml"]
+        : ["-f", "compose.yaml", "-f", "test/compose.yaml"]),
       ...args,
     ],
     capture,
@@ -40,11 +40,14 @@ for (const file of ["compose.cloud.yaml", "test/compose.yaml"]) {
   docker(["compose", "-f", "compose.yaml", "-f", file, "config", "--quiet"]);
 }
 docker(["compose", "-f", "compose.yaml", "config", "--quiet"]);
+compose(["config", "--quiet"]);
 console.log("Base, cloud and test configurations validated");
 try {
   docker(["version", "--format", "{{.Server.Version}}"]);
 } catch {
-  console.error("Docker Engine is unavailable. Start Docker with Linux containers, then retry npm run test:compose.");
+  console.error(
+    "Docker Engine is unavailable. Start Docker with Linux containers, then retry npm run test:compose.",
+  );
   process.exit(1);
 }
 try {
@@ -59,7 +62,11 @@ try {
   const request = (path, data) =>
     fetch(origin + path, {
       method: data ? "POST" : "GET",
-      headers: { cookie, "Content-Type": "application/json" },
+      headers: {
+        cookie,
+        "Content-Type": "application/json",
+        ...(hosted ? { Origin: "https://test.example.org" } : {}),
+      },
       body: JSON.stringify(data),
       signal: AbortSignal.timeout(10000),
     });
@@ -69,6 +76,7 @@ try {
     password: env.ADMIN_PASSWORD,
   });
   assert.equal(login.status, 204);
+  if (hosted) assert.match(login.headers.get("set-cookie"), /; Secure/i);
   cookie = login.headers.get("set-cookie").split(";")[0];
   const loginKey = redis("--scan", "--pattern", "relay:*:true");
   assert.equal(redis("GET", loginKey), "1");

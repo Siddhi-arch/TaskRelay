@@ -1,17 +1,19 @@
 # TaskRelay
 
+[![Verify and release](https://github.com/Siddhi-arch/TaskRelay/actions/workflows/ci.yml/badge.svg)](https://github.com/Siddhi-arch/TaskRelay/actions/workflows/ci.yml)
+
 Submit a background job over HTTP, follow it live in React and download the result. PostgreSQL holds jobs, leases, events and results. Independent Node processes claim work. Redis enforces shared API limits in Compose.
 
 ![Dashboard after a real PDF job](docs/desktop.png)
 
 [Mobile screenshot](docs/mobile.png)
 
-## Run on this Windows workspace
+## Run locally
 
-Use PowerShell with Node 24 as a regular user. Dependencies are installed here. On a fresh clone run `npm.cmd ci` first.
+Use Node 24 as a regular user. On Windows, run these commands in PowerShell from the cloned repository. On Linux or macOS use npm in place of npm.cmd.
 
 ```powershell
-Set-Location 'D:\ChatGPT\2027 Placement Preparation\TaskRelay'
+npm.cmd ci
 npm.cmd run dev
 ```
 
@@ -26,6 +28,7 @@ Select **New job**, leave PDF report selected, submit and download the finished 
 | npm run build | Type-check frontend, server, tooling and tests, then bundle with Vite |
 | npm test | Start disposable PostgreSQL and run queue, process and API checks |
 | npm run test:compose | Validate Compose files and test a disposable container stack with Redis and two workers |
+| npm run test:hosted | Exercise the single-container API and worker group against isolated PostgreSQL and Redis |
 | npm run bench | Process 500 CSV jobs using four workers |
 | npm run browser | Test built UI with Edge on Windows or Playwright Chromium elsewhere |
 | node scripts/env.mjs | Generate private Compose settings once |
