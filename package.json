@@ -1,8 +1,9 @@
 {
   "name": "taskrelay",
   "version": "1.0.0",
-  "description": "",
+  "description": "PostgreSQL background jobs and real-time monitoring",
   "scripts": {
+    "browser": "tsx scripts/local.ts browser",
     "test": "tsx scripts/local.ts test",
     "build": "tsc && vite build",
     "start": "tsx src/server.ts",
@@ -47,5 +48,5 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },
-  "private": "true"
+  "private": true
 }
