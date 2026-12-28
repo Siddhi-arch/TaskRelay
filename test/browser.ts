@@ -31,6 +31,7 @@ try {
     assert((await download).suggestedFilename().endsWith(".pdf"));
     await page.getByLabel("Close", { exact: true }).click();
     await page.locator("tbody tr").first().waitFor();
+    await page.locator('.bar[title*="1 succeeded"] > div:nth-child(2)').waitFor();
     await page.screenshot({ path: ".local/desktop.png" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: ".local/mobile.png", fullPage: true });

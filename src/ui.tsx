@@ -206,7 +206,7 @@ function Chart({ m }: { m: Metrics }) {
             >
               <div style={{ height: (b / max) * 100 + "%" }} />
               <div style={{ height: (a / max) * 100 + "%" }} />
-              {i % 6 === 0 && <small>{new Date(h).getHours()}:00</small>}
+              {i % 6 === 0 && <small>{new Date(h).toTimeString().slice(0,5)}</small>}
             </div>
           );
         })}

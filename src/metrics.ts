@@ -7,9 +7,9 @@ export async function metrics() {
  count(*) FILTER(WHERE state='succeeded' AND finished>now()-interval '1 hour')::int throughput,
  round(percentile_cont(.95) WITHIN GROUP(ORDER BY extract(epoch from finished-created)*1000))::bigint latency
  FROM jobs WHERE state IN ('dead','succeeded') AND finished>now()-interval '24 hours'`),
-    db.query(`SELECT date_trunc('hour',finished) bucket,count(*) FILTER(WHERE state='succeeded')::int ok,
+    db.query(`SELECT date_trunc('hour',finished,'UTC') bucket,count(*) FILTER(WHERE state='succeeded')::int ok,
  count(*) FILTER(WHERE state='dead')::int dead FROM jobs
- WHERE finished>=date_trunc('hour',now())-interval '23 hours' GROUP BY 1 ORDER BY 1`),
+ WHERE finished>=date_trunc('hour',now(),'UTC')-interval '23 hours' GROUP BY 1 ORDER BY 1`),
     db.query(
       `SELECT w.id,seen,seen>now()-interval '15 seconds' online,j.id job,j.kind FROM workers w LEFT JOIN jobs j ON j.owner=w.id WHERE seen>now()-interval '1 day' ORDER BY seen DESC`,
     ),
