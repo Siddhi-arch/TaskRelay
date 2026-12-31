@@ -72,7 +72,6 @@ Object.assign(process.env, {
   NODE_ENV: "development",
   PORT: dev ? "3000" : "3417",
   ORIGIN: dev ? "http://localhost:3000" : "http://127.0.0.1:3417",
-  REDIS_URL: process.env.TEST_REDIS_URL || "",
 });
 const run = (name: string) =>
   spawn(process.execPath, ["--import", "tsx", name], { stdio: "inherit" });
@@ -89,14 +88,13 @@ try {
     children.push(
       run("src/server.ts"),
       run("src/worker.ts"),
-      run("src/worker.ts"),
     );
     await Promise.race([
       once(process, "SIGINT"),
       once(process, "SIGTERM"),
       ...children.map((c) => once(c, "exit")),
     ]);
-  } else if (mode === "test" || mode === "bench" || mode === "browser") {
+  } else if (mode === "test" || mode === "browser" || mode === "bench") {
     const child = run("test/" + mode + ".ts");
     process.exitCode = (await once(child, "exit"))[0] ?? 1;
   }

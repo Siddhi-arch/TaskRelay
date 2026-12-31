@@ -10,12 +10,10 @@ The diagram below describes the full server deployment. It runs separately from 
 flowchart LR
   U[React dashboard] -->|HTTP JSON| A[Express]
   P[API producer] --> A
-  A -->|IP counters| R[(Redis)]
   A -->|sessions and commands| D[(PostgreSQL)]
   D -->|LISTEN / NOTIFY| A
   A -->|Socket.IO invalidation| U
-  W1[Worker A] <-->|claim renew publish| D
-  W2[Worker B] <-->|claim renew publish| D
+  W1[Worker] <-->|claim renew publish| D
   W1 --> H[Local allowlisted handlers]
   W2 --> H
 ```
@@ -35,4 +33,4 @@ Credentials use salted scrypt. An opaque HttpOnly, SameSite Strict session cooki
 | TaskRelay on PostgreSQL | One commit for result, state and history. SQL inspection and recovery | Application owns scheduling, polling, retention and lease correctness |
 | Standard Redis-backed [BullMQ](https://docs.bullmq.io/) | Existing Node worker, scheduling, retry and [stalled-job handling](https://docs.bullmq.io/guide/jobs/stalled) | Keeping a separate PostgreSQL job ledger consistent would need coordination or reconciliation |
 
-Redis is useful here for atomic shared rate counters. Losing Redis can disrupt API access, while workers continue using PostgreSQL. A failed PostgreSQL primary interrupts the platform. Use managed failover, backups and a tested restore procedure before accepting business-critical data. High job volume would call for dedicated object storage, retention, aggregate metrics, a connection budget and load testing across hosts.
+One API keeps per-IP counts in memory. Restarting clears them. PostgreSQL stores jobs and results across restarts. The local setup starts one worker. Additional workers can claim different rows.

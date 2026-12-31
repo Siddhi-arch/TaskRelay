@@ -1,4 +1,17 @@
 # Progress
+
+## Worker comparison
+
+The local default remains one worker. Run npm run bench with Node 24 for a disposable PostgreSQL comparison. Build and eight tests passed, including worker process termination and recovery. The benchmark observed 181.73 and 249.03 jobs/s with one and four workers. All 500 jobs in each trial completed on their first attempt. See [method and limitations](BENCHMARKS.md).
+
+## Earlier simplified local build · December 2026
+
+The local launcher and Compose run one worker by default. Recovery runs before claiming a job. The database still checks the current token and expiry on completion. In-memory limits apply to a single API. Removed the hosted service variants, image release job and four-worker benchmark command.
+
+Node 24 build, eight PostgreSQL tests, browser smoke and Pages smoke passed. The forced worker crash test completed on a replacement process. The browser demo retains two simulated workers. Compose configuration validated locally. Container startup and remote deployment were not tested.
+
+## Earlier versions
+
 Created an isolated Git repository in the empty TaskRelay directory. Node 24 is available. Docker, psql and redis-server were absent from PATH.
 
 ## Implemented and checked locally

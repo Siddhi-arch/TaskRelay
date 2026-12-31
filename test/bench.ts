@@ -1,56 +1,91 @@
 import { db } from "../src/db.ts";
 import { submit } from "../src/queue.ts";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
+
 const count = 500;
-const workers = Array.from({ length: 4 }, () =>
-  spawn(process.execPath, ["--import", "tsx", "src/worker.ts"], {
-    stdio: "inherit",
-  }),
-);
-try {
-  const until = Date.now() + 120000;
-  while ((await db.query("SELECT * FROM workers")).rowCount !== 4) {
-    assert(Date.now() < until);
-    await sleep(100);
-  }
-  const start = performance.now();
-  for (let i = 0; i < count; i += 10)
-    await Promise.all(
-      Array.from({ length: 10 }, () =>
-        submit(
-          {
-            kind: "csv",
-            payload: { csv: "name,qty\napple,4\npear,2" },
-            priority: 5,
-            maxAttempts: 3,
-          },
-          "bench",
-        ),
-      ),
+async function trial(size: number) {
+  const creator = "bench-" + size;
+  const before = (await db.query("SELECT * FROM workers")).rowCount!;
+  const workers = Array.from({ length: size }, () =>
+    spawn(process.execPath, ["--import", "tsx", "src/worker.ts"], {
+      stdio: "inherit",
+    }),
+  );
+  const exits = workers.map((w) => once(w, "exit"));
+  const deadline = Date.now() + 120000;
+  async function wait() {
+    assert(Date.now() < deadline, "benchmark timed out");
+    assert(
+      workers.every((w) => w.exitCode === null && !w.signalCode),
+      "worker stopped",
     );
-  const submitted = performance.now() - start;
-  while (
-    (await db.query("SELECT count(*) n FROM jobs WHERE state='succeeded'"))
-      .rows[0].n != count
-  ) {
-    assert(Date.now() < until);
-    await sleep(50);
+    await sleep(25);
   }
-  const elapsed = performance.now() - start;
-  console.log({
-    count,
-    submitted,
-    elapsed,
-    jobsPerSecond: (count * 1000) / elapsed,
-    ...(
-      await db.query(
-        `SELECT percentile_cont(array[0.5,0.95,0.99]) WITHIN GROUP(ORDER BY extract(epoch from finished-created)*1000) latency_ms,sum(attempts) attempts, count(distinct split_part(message,' on ',2)) filter(where message like 'Attempt%') active FROM jobs JOIN events ON events.job=jobs.id WHERE message LIKE 'Attempt%'`,
-      )
-    ).rows[0],
-  });
+  try {
+    while ((await db.query("SELECT * FROM workers")).rowCount !== before + size)
+      await wait();
+    const start = performance.now();
+    for (let i = 0; i < count; i += 10) {
+      await Promise.all(
+        Array.from({ length: 10 }, () =>
+          submit(
+            {
+              kind: "csv",
+              payload: { csv: "name,qty\napple,4\npear,2" },
+              priority: 5,
+              maxAttempts: 3,
+            },
+            creator,
+          ),
+        ),
+      );
+    }
+    while (
+      (
+        await db.query(
+          "SELECT id FROM jobs WHERE creator=$1 AND state='succeeded'",
+          [creator],
+        )
+      ).rowCount !== count
+    )
+      await wait();
+    const seconds = (performance.now() - start) / 1000;
+    const {
+      rows: [stats],
+    } = await db.query(
+      `
+      SELECT sum(attempts)::int attempts,
+      percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM finished-created)*1000) p95_ms,
+      (SELECT count(distinct split_part(message,' on ',2))::int FROM events JOIN jobs ON jobs.id=events.job
+       WHERE creator=$1 AND message LIKE 'Attempt % started on %') active
+      FROM jobs WHERE creator=$1`,
+      [creator],
+    );
+    assert.equal(stats.attempts, count);
+    assert.equal(stats.active, size);
+    return {
+      workers: size,
+      count,
+      seconds,
+      jobsPerSecond: count / seconds,
+      ...stats,
+    };
+  } finally {
+    workers.forEach((w) => w.kill());
+    await Promise.all(exits);
+  }
+}
+try {
+  const single = await trial(1);
+  const parallel = await trial(4);
+  console.table([single, parallel]);
+  console.log(
+    "Throughput ratio",
+    parallel.jobsPerSecond / single.jobsPerSecond,
+  );
 } finally {
-  workers.forEach((w) => w.kill());
   await db.end();
 }

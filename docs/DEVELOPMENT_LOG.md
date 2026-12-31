@@ -125,3 +125,17 @@ When studying the failure path, trace the same sequence until claim. Skip finish
 ## Remaining boundaries
 
 Run tests sequentially because the HTTP checks share a port. Local counters reset on restart. Sessions, jobs and artifacts share one workspace. The dashboard measures current outcomes, and manual retry changes historical aggregates. Recurrence is interval-based, with a pending successor created on claim. Scheduled reports render supplied lines. No external mail is delivered. PostgreSQL and host failover, real provider deduplication, retention and large-file object storage are future work.
+
+## Simplified local build · December 2026
+
+The local launcher and Compose run one worker by default. Recovery runs before claiming a job. The database still checks the current token and expiry on completion. In-memory limits apply to a single API. Removed the hosted service variants, image release job and four-worker benchmark command.
+
+Node 24 build, eight PostgreSQL tests, browser smoke and Pages smoke passed. The forced worker crash test completed on a replacement process. The browser demo retains two simulated workers. Compose configuration validated locally. Container startup and remote deployment were not tested.
+
+## Worker comparison
+
+The local default remains one worker. Run npm run bench with Node 24 for a disposable PostgreSQL comparison. Build and eight tests passed, including worker process termination and recovery. The benchmark observed 181.73 and 249.03 jobs/s with one and four workers. All 500 jobs in each trial completed on their first attempt. See [method and limitations](BENCHMARKS.md).
+
+## Placement portfolio release
+
+Rebuilt the main and browser bundles. All eight local tests passed. The walkthrough compares the recorded one-worker and four-worker runs and labels local browser processing separately.

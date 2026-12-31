@@ -2,7 +2,6 @@ import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
-import { createClient } from "redis";
 import { z } from "zod";
 import { db, HttpError } from "./db.ts";
 import { login, readToken, session, digest } from "./auth.ts";
@@ -13,13 +12,7 @@ import { metrics } from "./metrics.ts";
 const prod = process.env.NODE_ENV === "production";
 const port = Number(process.env.PORT || 3000);
 const origin = process.env.ORIGIN || "http://localhost:" + port;
-if (prod && (!origin.startsWith("https://") || !process.env.REDIS_URL))
-  throw Error("Production needs HTTPS ORIGIN and REDIS_URL");
-const redis = process.env.REDIS_URL
-  ? createClient({ url: process.env.REDIS_URL, disableOfflineQueue: true })
-  : null;
-redis?.on("error", (e) => console.error(e.message));
-await redis?.connect();
+if (prod && !origin.startsWith("https://")) throw Error("Production needs HTTPS ORIGIN");
 const app = express(),
   http = createServer(app);
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
@@ -33,7 +26,6 @@ app.use(
 );
 app.get("/health", async (_, res) => {
   await db.query("select 1");
-  await redis?.ping();
   res.json({ ok: true });
 });
 const local = new Map<string, number>();
@@ -49,17 +41,9 @@ api.use(async (req, res, next) => {
   )
     throw new HttpError(403, "Use same-origin JSON");
   const auth = req.path.toLowerCase().replaceAll("/", "") === "login";
-  const key =
-    (process.env.RATE_LIMIT_PREFIX || "relay") + ":" + req.ip + ":" + auth;
-  const n = redis
-    ? Number(
-        await redis.eval(
-          "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
-          { keys: [key] },
-        ),
-      )
-    : (local.get(key) || 0) + 1;
-  if (!redis) local.set(key, n);
+  const key = req.ip + ":" + auth;
+  const n = (local.get(key) || 0) + 1;
+  local.set(key, n);
   if (n > (auth ? 10 : 600)) throw new HttpError(429, "Too many requests");
   next();
 });

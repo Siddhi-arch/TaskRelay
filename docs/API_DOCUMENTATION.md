@@ -41,6 +41,6 @@ Use kind and payload. Optional priority 0–9 defaults to 5. maxAttempts 1–8 d
 
 Body cap 800 KB. CSV cap 50,000 characters with a header row. Images allow up to 700,000 base64 characters, 12 million input pixels and output height up to 4096. Report text uses standard PDF fonts with limited character coverage.
 
-Errors return an error string. Expect 400 for validation, 401 for authentication, 403 for authorization or request origin/type, 404 for missing resources, 409 for state or key conflicts, 413 for oversized requests, 429 for throttling and 500 for internal errors. Limit by IP per minute is 10 login requests and 600 other API requests. Compose uses Redis with atomic increment and expiry. Development uses an in-memory counter.
+Errors return an error string. Expect 400 for validation, 401 for authentication, 403 for authorization or request origin/type, 404 for missing resources, 409 for state or key conflicts, 413 for oversized requests, 429 for throttling and 500 for internal errors. Limit by IP per minute is 10 login requests and 600 other API requests. The counter is local to the API process.
 
 Use Socket.IO on the same origin with transport websocket and the session cookie. On change, re-fetch current data. The signal has no payload or replay cursor. Reconnect and poll to cover gaps.

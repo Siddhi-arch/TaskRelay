@@ -14,13 +14,10 @@ const beat = () => heartbeat(id, token).catch((e) => console.error(e.message));
 await beat();
 console.log("Worker online", id);
 const timer = setInterval(beat, 4000);
-let sweep = 0;
+// Recover abandoned jobs before taking the next ready job.
 while (!stop) {
   try {
-    if (Date.now() > sweep) {
-      await recover();
-      sweep = Date.now() + 2000;
-    }
+    await recover();
     const job = await claim(id);
     if (!job) {
       await sleep(300);

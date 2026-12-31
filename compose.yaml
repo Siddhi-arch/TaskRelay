@@ -20,13 +20,6 @@ services:
       test: ["CMD","pg_isready","-U","relay","-d","relay"]
       interval: 3s
       retries: 20
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD","redis-cli","ping"]
-      interval: 3s
-      retries: 15
   migrate:
     <<: *app
     build: .
@@ -48,12 +41,9 @@ services:
       <<: *database
       HOST: 0.0.0.0
       ORIGIN: http://localhost:3000
-      REDIS_URL: redis://redis:6379
     depends_on:
       migrate:
         condition: service_completed_successfully
-      redis:
-        condition: service_healthy
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
@@ -67,7 +57,5 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-    deploy:
-      replicas: 2
 volumes:
   data:
